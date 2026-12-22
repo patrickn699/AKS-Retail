@@ -3,13 +3,15 @@ import React, { useEffect, useState } from "react";
 import AuthPanel from "./AuthPanel";
 import Storefront from "./Storefront";
 
+import "./App.css";
+
 export default function App() {
 
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
 
-  // Check whether the user already has a valid session
+  // Check existing authentication session
   useEffect(() => {
 
     let active = true;
@@ -22,7 +24,6 @@ export default function App() {
           credentials: "same-origin"
         });
 
-        // No valid session
         if (response.status === 401) {
 
           if (active) {
@@ -32,14 +33,12 @@ export default function App() {
           return;
         }
 
-        // Authentication service unavailable
         if (!response.ok) {
           throw new Error(
             "Authentication service is temporarily unavailable."
           );
         }
 
-        // Existing session found
         const data = await response.json();
 
         if (active) {
@@ -76,14 +75,13 @@ export default function App() {
   }, []);
 
 
-  // Logout function
+  // Existing logout functionality preserved
   async function logout() {
 
     setError("");
 
     try {
 
-      // Obtain CSRF token
       const tokenResponse = await fetch("/api/auth/csrf", {
         method: "POST",
         credentials: "same-origin"
@@ -95,7 +93,6 @@ export default function App() {
 
       const { csrfToken } = await tokenResponse.json();
 
-      // Invalidate server-side session
       const response = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
@@ -108,7 +105,6 @@ export default function App() {
         throw new Error("Logout failed");
       }
 
-      // Redirect to login page
       window.location.replace("/login");
 
     } catch (err) {
@@ -123,54 +119,60 @@ export default function App() {
   }
 
 
-  // Wait for initial session verification
+  // Modern loading screen
   if (checking) {
 
     return (
-      <main>
-        <h2>Checking session...</h2>
+      <main className="loading-screen">
+
+        <div className="loading-content">
+
+          <div className="loading-spinner"></div>
+
+          <h2>Ordering App</h2>
+
+          <p>Preparing your shopping experience...</p>
+
+        </div>
+
       </main>
     );
-
   }
 
 
   // Authentication service unavailable
-  // Still display login page, never the storefront
   if (error && !user) {
 
     return (
-      <>
-        <div role="alert" style={{
-          padding: "12px",
-          backgroundColor: "#fff3cd",
-          color: "#856404",
-          textAlign: "center"
-        }}>
+      <div className="auth-page">
+
+        <div className="auth-error" role="alert">
           {error}
         </div>
 
         <AuthPanel />
-      </>
-    );
 
+      </div>
+    );
   }
 
 
-  // User is not authenticated
+  // Unauthenticated user
   if (!user) {
 
     if (window.location.pathname !== "/login") {
       window.history.replaceState({}, "", "/login");
     }
 
-    return <AuthPanel />;
-
+    return (
+      <div className="auth-page">
+        <AuthPanel />
+      </div>
+    );
   }
 
 
-  // User is authenticated
-  // Redirect away from login page
+  // Redirect authenticated users to products
   if (
     window.location.pathname === "/login" ||
     window.location.pathname === "/"
@@ -185,27 +187,77 @@ export default function App() {
   }
 
 
-  // Display existing ordering application
+  // Main application layout
   return (
-    <>
 
-      <header>
-        <span>
-          Welcome, {user.name}
-        </span>
+    <div className="app-shell">
 
-        <button onClick={logout}>
-          Logout
-        </button>
+      <header className="app-header">
+
+        <div className="header-container">
+
+          {/* Application branding */}
+          <div className="app-brand">
+
+            <div className="brand-icon">
+              🛍️
+            </div>
+
+            <div className="brand-text">
+
+              <h1>Ordering App</h1>
+
+              <span>Your shopping destination</span>
+
+            </div>
+
+          </div>
+
+
+          {/* User information and logout */}
+          <div className="header-actions">
+
+            <div className="user-info">
+
+              <span className="welcome-label">
+                Welcome back
+              </span>
+
+              <span className="user-name">
+                {user.name}
+              </span>
+
+            </div>
+
+            <button
+              className="logout-button"
+              onClick={logout}
+              type="button"
+            >
+              Logout
+            </button>
+
+          </div>
+
+        </div>
+
       </header>
 
-      {error && (
-        <p role="alert">{error}</p>
-      )}
 
-      <Storefront user={user} />
+      {/* Main application content */}
+      <main className="app-main">
 
-    </>
+        {error && (
+          <div className="app-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        <Storefront user={user} />
+
+      </main>
+
+    </div>
+
   );
-
 }
