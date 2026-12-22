@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: order
+  labels:
+    name: order
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: order-svc-account
+  namespace: order
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-deployment
+  namespace: order
+  labels:
+    app: order
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order
+  template:
+    metadata:
+      labels:
+        app: order
+    spec:
+      serviceAccountName: "order-svc-account"
+      containers:
+        - name: order
+          image: akspp-grfjb6atcjd5gyfr.azurecr.io/py_order:0.4
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 20
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            #runAsNonRoot: true
+          imagePullPolicy: Always
+          env:
+            - name: PRODUCT_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: PRODUCT_URL
+            - name: INVENTORY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: INVENTORY_URL
+            - name: REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: REDIS_URL
+            - name: BUS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: BUS_MODE
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  namespace: order
+  labels:
+    app: order
+spec:
+  selector:
+    app: order
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP

@@ -1,0 +1,8 @@
+# Add INSIDE the existing nginx server { ... } block.
+# Keep the existing /api/products and /api/orders locations.
+location /api/auth/ {
+    proxy_pass http://auth-service.auth.svc.cluster.local:8000/auth/;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 45s;
+    proxy_send_timeout 45s;
+}

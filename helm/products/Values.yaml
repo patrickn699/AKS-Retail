@@ -1,0 +1,40 @@
+namespace: "product"
+serviceAccount:
+  name: "product-svc-account"
+deployment:
+  workloadIdentity: "true"
+  clientid: "e1df4a4c-345d-48b9-89f6-ede7dd997d4f"
+  name: "product-deployment"
+  replicas: 2
+  container:
+    name: "product"
+    image: "akspp-grfjb6atcjd5gyfr.azurecr.io/py_product"
+    tag: "0.4"
+    pullPolicy: "Always"
+    port: 8000
+    readinessProbe:
+      httpGet: "/health/ready"
+      initialDelaySeconds: 20
+    livenessProbe:
+      httpGet: "/health/live"
+      initialDelaySeconds: 20
+    securityContext:
+      allowPrivilegeEscalation: false
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+    env:
+      - name: "SQL_SERVER"
+        value: "aks-test-user"
+      - name: "SQL_DATABASE"
+        value: "aks-test"
+service:
+  name: "product-service"
+  port: 8000
+  targetPort: 8000
+  protocol: "TCP"
+  type: "ClusterIP"

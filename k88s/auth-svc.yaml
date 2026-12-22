@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: auth
+  labels:
+    name: auth
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: auth-svc-account
+  namespace: auth
+  annotations:
+    azure.workload.identity/client-id: "e1df4a4c-345d-48b9-89f6-ede7dd997d4f"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-deployment
+  namespace: auth
+  labels:
+    app: auth
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: auth
+  template:
+    metadata:
+      labels:
+        app: auth
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: "auth-svc-account"
+      containers: 
+        - name: auth
+          image: akspp-grfjb6atcjd5gyfr.azurecr.io/py_auth:0.1
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SQL_SERVER
+              value: "aks-test-user"
+            - name: SQL_DATABASE
+              value: "aks-test"
+            - name: APP_ORIGIN
+              value: "http://hqcwfbawdvahfpc5.fz20.alb.azure.com"
+            - name: COOKIE_SECURE
+              value: "false"
+          readinessProbe:
+            httpGet: 
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 20
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: auth
+  labels:
+    app: auth
+spec:
+  selector:
+    app: auth
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000

@@ -1,0 +1,44 @@
+replicaCount: 2
+
+namespace: reactf
+name: react-frontend
+
+image:
+  repository: akspp-grfjb6atcjd5gyfr.azurecr.io/react_fp
+  tag: "10.3"
+  pullPolicy: Always
+
+service:
+  name: react-frontend
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+  protocol: TCP
+
+containerPort: 8080
+
+serviceAccount:
+  name: frontend-svc-account
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+redinessProbe:
+  httpGet:  /health/ready
+
+initialDelaySeconds_ready: 20
+periodSeconds_ready: 10
+
+livenessProbe:
+  httpGet:  /health/live
+
+initialDelaySeconds_live: 20
+periodSeconds_live: 30
+
+allowPrivilegeEscalation: false
+runAsNonRoot: true

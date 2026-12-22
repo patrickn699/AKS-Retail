@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: retail
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: retail-config
+  namespace: retail
+data:
+  PRODUCT_URL: http://product-service:8000
+  INVENTORY_URL: http://inventory-service:8000
+  REDIS_URL: redis://redis:6379/0
+  BUS_MODE: redis
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: retail-workload
+  namespace: retail
+  annotations:
+    azure.workload.identity/client-id: REPLACE_WITH_MANAGED_IDENTITY_CLIENT_ID

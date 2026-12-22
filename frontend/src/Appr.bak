@@ -1,0 +1,56 @@
+// Integration example: rename your EXISTING App.jsx to Storefront.jsx first.
+// Keep all its product, cart and order logic unchanged.
+import { useEffect, useState } from "react";
+import AuthPanel from "./AuthPanel";
+import Storefront from "./Storefront";
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then(async response => {
+        if (response.status === 401) return null;
+        if (!response.ok) throw new Error("Unable to check session");
+        return (await response.json()).user;
+      })
+      .then(account => { if (active) setUser(account); })
+      .catch(err => { if (active) setError(err.message); })
+      .finally(() => { if (active) setChecking(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function logout() {
+    try {
+      // CSRF token is kept in memory and reissued after a browser refresh.
+      const tokenResponse = await fetch("/api/auth/csrf", {
+        method: "POST", credentials: "same-origin",
+      });
+      if (!tokenResponse.ok) throw new Error("Unable to validate logout");
+      const { csrfToken } = await tokenResponse.json();
+      const response = await fetch("/api/auth/logout", {
+        method: "POST", credentials: "same-origin",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      if (!response.ok) throw new Error("Logout failed");
+      window.location.replace("/login");
+    } catch (err) { setError(err.message); }
+  }
+
+  if (checking) return <p>Checking session...</p>;
+  if (error) return <div role="alert">{error} <button onClick={() => window.location.reload()}>Retry</button></div>;
+  if (!user) {
+    if (window.location.pathname !== "/login") window.history.replaceState({}, "", "/login");
+    return <AuthPanel />;
+  }
+  if (window.location.pathname === "/login" || window.location.pathname === "/") {
+    window.history.replaceState({}, "", "/products");
+  }
+  return <>
+    <header><span>Welcome, {user.name}</span> <button onClick={logout}>Logout</button></header>
+    <Storefront user={user}  />
+  </>;
+}

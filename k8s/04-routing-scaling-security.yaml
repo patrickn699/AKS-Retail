@@ -1,0 +1,55 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: retail-gateway, namespace: retail}
+spec:
+  gatewayClassName: REPLACE_WITH_GATEWAY_CLASS
+  listeners: [{name: http, protocol: HTTP, port: 80, allowedRoutes: {namespaces: {from: Same}}}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: retail, namespace: retail}
+spec:
+  parentRefs: [{name: retail-gateway}]
+  rules: [{matches: [{path: {type: PathPrefix, value: /}}], backendRefs: [{name: frontend, port: 80}]}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: product-service, namespace: retail}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: product-service}
+  minReplicas: 2
+  maxReplicas: 10
+  metrics: [{type: Resource, resource: {name: cpu, target: {type: Utilization, averageUtilization: 65}}}]
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: notification-worker, namespace: retail}
+spec:
+  scaleTargetRef: {name: notification-worker}
+  minReplicaCount: 0
+  maxReplicaCount: 10
+  triggers: [{type: redis, metadata: {address: redis.retail.svc.cluster.local:6379, listName: orders, listLength: "5"}}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: order-pdb, namespace: retail}
+spec: {minAvailable: 1, selector: {matchLabels: {app: order-service}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: retail}
+spec: {podSelector: {}, policyTypes: [Ingress, Egress]}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-retail, namespace: retail}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: [{from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: retail}}}]}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: retail}}}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to: [{ipBlock: {cidr: 0.0.0.0/0}}]
+      ports: [{protocol: TCP, port: 443}]

@@ -1,0 +1,6 @@
+# Ignore Terraform provider binaries in infra/
+infra/.terraform/
+
+# Optional: ignore .terraform folders anywhere in the repo
+**/.terraform/*
+

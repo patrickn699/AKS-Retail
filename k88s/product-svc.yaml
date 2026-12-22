@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: product
+  labels:
+    name: product
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: product-svc-account
+  namespace: product
+  annotations:
+    azure.workload.identity/client-id: "e1df4a4c-345d-48b9-89f6-ede7dd997d4f"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-deployment
+  namespace: product
+  labels:
+    app: product
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: product
+  template:
+    metadata:
+      labels:
+        app: product
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: "product-svc-account"
+      containers: 
+        - name: product
+          image: akspp-grfjb6atcjd5gyfr.azurecr.io/py_product:0.4
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SQL_SERVER
+              value: "aks-test-user"
+            - name: SQL_DATABASE
+              value: "aks-test"
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 20
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-service
+  namespace: product
+  labels:
+    app: product
+spec:
+  selector:
+    app: product
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP

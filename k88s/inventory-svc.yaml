@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: inventory
+  labels:
+    name: inventory
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: inventory-svc-account
+  namespace: inventory
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-deployment
+  namespace: inventory
+  labels:
+    app: inventory
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: inventory
+  template:
+    metadata:
+      labels:
+        app: inventory
+    spec:
+      serviceAccountName: "inventory-svc-account"
+      containers:
+        - name: inventory
+          image: akspp-grfjb6atcjd5gyfr.azurecr.io/py_inventory:0.1
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 20
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            #runAsNonRoot: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service
+  namespace: inventory
+spec:
+  selector:
+    app: inventory
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---

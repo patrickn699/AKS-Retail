@@ -1,0 +1,23 @@
+module "poc_cluster" {
+    source = "./modules/aks"
+    cluster_name = var.cluster_name
+    location = var.location
+    resource_group_name = var.resource_group_name
+    dns_prefix = var.dns_prefix
+    node_pool_name = var.node_pool_name
+    node_count = var.node_count
+    vm_size = var.vm_size
+    api_server_access_profile = var.api_server_access_profile
+    node_provisioning_profile = var.node_provisioning_profile
+    network_profile = var.network_profile
+    autoscaler_profile = var.autoscaler_profile
+    max_pods = var.max_pods
+    orchestrator_version = var.orchestrator_version
+    os_disk_size_gb = var.os_disk_size_gb
+    os_disk_type = var.os_disk_type
+    os_sku = var.os_sku
+    scale_down_mode = var.scale_down_mode
+    node_pool_type = var.node_pool_type
+    workload_runtime = var.workload_runtime
+    tags = var.tags
+}

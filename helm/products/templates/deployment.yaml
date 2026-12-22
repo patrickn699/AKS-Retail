@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{.Values.namespace}}
+  labels:
+    name: {{.Values.namespace}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.serviceAccount.name | quote }}
+  namespace: {{ .Release.namespace }}
+  labels:
+    name: {{ .Values.serviceAccount.name | quote }}
+  annotations:
+    azure.workload.identity/client-id: {{ .Values.deployment.clientid | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{.Values.deployment.name}}
+  namespace: {{.Values.namespace}}
+  labels:
+    app: {{.Values.deployment.container.name | quote}}
+spec:
+  replicas: {{.Values.deployment.replicas}}
+  selector:
+    matchLabels:
+      app: {{.Values.deployment.container.name | quote}}
+  template:
+    metadata:
+      labels:
+        app: {{.Values.deployment.container.name | quote}}
+        azure.workload.identity/use: {{.Values.deployment.workloadIdentity | quote }}
+    spec:
+      serviceAccountName: {{.Values.serviceAccount.name}}
+      containers:
+        - name: {{.Values.deployment.container.name}}
+          image: "{{.Values.deployment.container.image}}:{{.Values.deployment.container.tag}}"
+          imagePullPolicy: {{.Values.deployment.container.pullPolicy}}
+          ports:
+            - containerPort: {{.Values.deployment.container.port}}
+          env:
+            {{- range .Values.deployment.container.env }}
+            - name: {{ .name | quote }}
+              value: {{ .value | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{.Values.deployment.container.readinessProbe.httpGet}}
+              port: {{.Values.deployment.container.port}}
+            initialDelaySeconds: {{.Values.deployment.container.readinessProbe.initialDelaySeconds}}
+          livenessProbe:
+            httpGet:
+              path: {{.Values.deployment.container.livenessProbe.httpGet}}
+              port: {{.Values.deployment.container.port}}
+            initialDelaySeconds: {{.Values.deployment.container.livenessProbe.initialDelaySeconds}}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: {{.Values.deployment.container.securityContext.allowPrivilegeEscalation}}
+          resources:
+            requests:
+              cpu: {{.Values.deployment.container.resources.requests.cpu}}
+              memory: {{.Values.deployment.container.resources.requests.memory}}
+            limits:
+              cpu: {{.Values.deployment.container.resources.limits.cpu}}
+              memory: {{.Values.deployment.container.resources.limits.memory}}
