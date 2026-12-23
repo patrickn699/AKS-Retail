@@ -3,9 +3,11 @@ replicaCount: 2
 namespace: reactf
 name: react-frontend
 
+containerName: frontendreact
+
 image:
   repository: akspp-grfjb6atcjd5gyfr.azurecr.io/react_fp
-  tag: "10.3"
+  tag: "10.4"
   pullPolicy: Always
 
 service:
