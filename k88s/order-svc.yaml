@@ -10,6 +10,8 @@ kind: ServiceAccount
 metadata:
   name: order-svc-account
   namespace: order
+  annotations:
+    azure.workload.identity/client-id: "e1df4a4c-345d-48b9-89f6-ede7dd997d4f"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -27,11 +29,13 @@ spec:
     metadata:
       labels:
         app: order
+        azure.workload.identity/use: "true"
     spec:
       serviceAccountName: "order-svc-account"
       containers:
         - name: order
-          image: akspp-grfjb6atcjd5gyfr.azurecr.io/py_order:0.4
+          image: akspp-grfjb6atcjd5gyfr.azurecr.io/py_order:0.6
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
           readinessProbe:
@@ -54,7 +58,6 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             #runAsNonRoot: true
-          imagePullPolicy: Always
           env:
             - name: PRODUCT_URL
               valueFrom:
@@ -76,6 +79,22 @@ spec:
                 configMapKeyRef:
                   name: app-config
                   key: BUS_MODE
+            - name: SQL_SERVER
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: SQL_SERVER
+            - name: SQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: SQL_DATABASE
+            - name: AUTH_ME_URL
+              valueFrom:
+                  configMapKeyRef:
+                    name: app-config
+                    key: AUTH_ME_URL
+
 ---
 apiVersion: v1
 kind: Service

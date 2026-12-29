@@ -9,3 +9,6 @@ data:
   ORDER_URL: "http://order-service.order.svc.cluster.local:8000"
   REDIS_URL: "redis://redis.redis.svc.cluster.local:6379/0"
   BUS_MODE: "redis"
+  SQL_SERVER: "aks-test-user"
+  SQL_DATABASE: "aks-test"
+  AUTH_ME_URL: "http://auth-service.auth.svc.cluster.local:8000"
