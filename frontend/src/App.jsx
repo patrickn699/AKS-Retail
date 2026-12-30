@@ -5,6 +5,14 @@ import Storefront from "./Storefront";
 
 import "./App.css";
 
+// TEMPORARY: Enable only in an isolated local development environment
+const DEV_AUTH_BYPASS = true;
+
+const DEV_USER = {
+  name: "Dev User",
+  email: "dev@example.com"
+};
+
 export default function App() {
 
   const [user, setUser] = useState(null);
@@ -13,6 +21,14 @@ export default function App() {
 
   // Check existing authentication session
   useEffect(() => {
+
+    // Skip authentication when development bypass is enabled
+    if (DEV_AUTH_BYPASS) {
+      setUser(DEV_USER);
+      setChecking(false);
+      setError("");
+      return;
+    }
 
     let active = true;
 
@@ -229,13 +245,15 @@ export default function App() {
 
             </div>
 
-            <button
-              className="logout-button"
-              onClick={logout}
-              type="button"
-            >
-              Logout
-            </button>
+            {!DEV_AUTH_BYPASS && (
+              <button
+                className="logout-button"
+                onClick={logout}
+                type="button"
+              >
+                Logout
+              </button>
+            )}
 
           </div>
 
